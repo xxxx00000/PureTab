@@ -1,0 +1,417 @@
+@import "tailwindcss";
+
+:root {
+  --ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ios-spring-snappy: cubic-bezier(0.28, 0.84, 0.22, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family:
+      -apple-system,
+      BlinkMacSystemFont,
+      "SF Pro Display",
+      "SF Pro Text",
+      "PingFang SC",
+      "Hiragino Sans GB",
+      "Microsoft YaHei",
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.011em;
+  }
+}
+
+@layer components {
+  /* iOS 26 Liquid Glass 核心透镜材质（注意：-webkit- 前缀必须置于标准属性之前，避免 LightningCSS 剥离标准 backdrop-filter） */
+  .ios-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(30, 40, 62, 0.64) 0%,
+      rgba(15, 22, 38, 0.76) 100%
+    );
+    -webkit-backdrop-filter: blur(34px) saturate(195%) brightness(1.06);
+    backdrop-filter: blur(34px) saturate(195%) brightness(1.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow:
+      0 20px 50px -12px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
+      inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.08);
+  }
+
+  .ios-glass-light {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(242, 246, 255, 0.72) 100%
+    );
+    -webkit-backdrop-filter: blur(34px) saturate(200%) brightness(1.08);
+    backdrop-filter: blur(34px) saturate(200%) brightness(1.08);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow:
+      0 20px 50px -12px rgba(15, 23, 42, 0.26),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.42);
+  }
+
+  .ios-glass-pill {
+    background: linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.15) 0%,
+      rgba(255, 255, 255, 0.06) 100%
+    );
+    -webkit-backdrop-filter: blur(30px) saturate(190%) brightness(1.06);
+    backdrop-filter: blur(30px) saturate(190%) brightness(1.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      0 10px 28px -6px rgba(0, 0, 0, 0.36),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.36),
+      inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .ios-modal-sheet {
+    background: linear-gradient(
+      165deg,
+      rgba(26, 34, 52, 0.86) 0%,
+      rgba(13, 18, 31, 0.92) 100%
+    );
+    -webkit-backdrop-filter: blur(42px) saturate(200%) brightness(1.05);
+    backdrop-filter: blur(42px) saturate(200%) brightness(1.05);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 32px 80px -12px rgba(0, 0, 0, 0.68),
+      0 0 0 0.5px rgba(255, 255, 255, 0.08),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
+      inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.06);
+  }
+
+  /* iOS 标志性 1px 对角非对称高光折射边缘 */
+  .ios-specular-rim {
+    position: relative;
+  }
+
+  .ios-specular-rim::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.52) 0%,
+      rgba(255, 255, 255, 0.09) 38%,
+      rgba(255, 255, 255, 0.03) 62%,
+      rgba(255, 255, 255, 0.3) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* 指针跟随动态折射光斑 (--mx / --my，支持直接挂载或作为 .group 背景层继承父级坐标) */
+  .ios-sheen {
+    position: relative;
+  }
+
+  .ios-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 0%),
+      rgba(255, 255, 255, 0.16),
+      rgba(255, 255, 255, 0.04) 42%,
+      transparent 72%
+    );
+    opacity: 0;
+    transition: opacity 280ms var(--ios-spring);
+    pointer-events: none;
+  }
+
+  .ios-sheen:hover::after,
+  .group:hover > .ios-sheen::after {
+    opacity: 1;
+  }
+
+  /* iOS 原生物理按压回弹与微抬升反馈（切勿挂载于 dnd-kit useSortable 外层节点） */
+  .ios-press {
+    transition:
+      scale 260ms var(--ios-spring),
+      translate 260ms var(--ios-spring),
+      background-color 200ms var(--ios-spring),
+      border-color 200ms var(--ios-spring),
+      box-shadow 240ms var(--ios-spring),
+      color 180ms ease,
+      opacity 180ms ease;
+  }
+
+  .ios-press:active:not(:disabled):not(:has(button:active, input:active)) {
+    scale: 0.965;
+  }
+
+  /* iOS UISwitch 胶囊拨杆开关（含按压弹性展宽） */
+  .ios-switch {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background-color: rgba(120, 120, 128, 0.38);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+    cursor: pointer;
+    transition:
+      background-color 260ms var(--ios-spring),
+      border-color 260ms var(--ios-spring),
+      box-shadow 260ms var(--ios-spring);
+  }
+
+  .ios-switch:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .ios-switch[data-size="md"] {
+    width: 44px;
+    height: 26px;
+  }
+
+  .ios-switch[data-size="sm"] {
+    width: 36px;
+    height: 22px;
+  }
+
+  .ios-switch[data-checked="true"][data-accent="green"] {
+    background-color: #34c759;
+    border-color: rgba(255, 255, 255, 0.24);
+    box-shadow:
+      0 0 14px rgba(52, 199, 89, 0.32),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
+  }
+
+  .ios-switch[data-checked="true"][data-accent="blue"] {
+    background-color: #0a84ff;
+    border-color: rgba(255, 255, 255, 0.24);
+    box-shadow:
+      0 0 14px rgba(10, 132, 255, 0.35),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
+  }
+
+  .ios-switch-thumb {
+    position: absolute;
+    left: 1px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow:
+      0 3px 8px rgba(0, 0, 0, 0.28),
+      0 1px 2px rgba(0, 0, 0, 0.18);
+    transition:
+      transform 280ms var(--ios-spring),
+      width 200ms var(--ios-spring);
+    pointer-events: none;
+  }
+
+  .ios-switch[data-size="md"] .ios-switch-thumb {
+    width: 22px;
+    height: 22px;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .ios-switch[data-size="md"]:active:not(:disabled)[data-checked="false"] .ios-switch-thumb {
+    width: 26px;
+  }
+
+  .ios-switch[data-size="md"][data-checked="true"] .ios-switch-thumb {
+    transform: translate3d(18px, 0, 0);
+  }
+
+  .ios-switch[data-size="md"]:active:not(:disabled)[data-checked="true"] .ios-switch-thumb {
+    width: 26px;
+    transform: translate3d(14px, 0, 0);
+  }
+
+  .ios-switch[data-size="sm"] .ios-switch-thumb {
+    width: 18px;
+    height: 18px;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .ios-switch[data-size="sm"]:active:not(:disabled)[data-checked="false"] .ios-switch-thumb {
+    width: 21px;
+  }
+
+  .ios-switch[data-size="sm"][data-checked="true"] .ios-switch-thumb {
+    transform: translate3d(14px, 0, 0);
+  }
+
+  .ios-switch[data-size="sm"]:active:not(:disabled)[data-checked="true"] .ios-switch-thumb {
+    width: 21px;
+    transform: translate3d(11px, 0, 0);
+  }
+
+  /* iOS 圆润玻璃轨道滑块 */
+  .ios-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .ios-slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+  }
+
+  .ios-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    margin-top: -7px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 0.5px solid rgba(0, 0, 0, 0.1);
+    box-shadow:
+      0 3px 10px rgba(0, 0, 0, 0.34),
+      0 1px 2px rgba(0, 0, 0, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transition:
+      transform 220ms var(--ios-spring),
+      box-shadow 220ms var(--ios-spring);
+  }
+
+  .ios-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.08);
+    box-shadow:
+      0 4px 14px rgba(10, 132, 255, 0.36),
+      0 2px 4px rgba(0, 0, 0, 0.24);
+  }
+
+  .ios-slider:active::-webkit-slider-thumb {
+    transform: scale(1.14);
+    box-shadow:
+      0 5px 16px rgba(10, 132, 255, 0.48),
+      0 2px 5px rgba(0, 0, 0, 0.28);
+  }
+
+  /* iOS Sheet 弹窗、遮罩、UIMenu 与 Dynamic Island 动效 */
+  .ios-backdrop-enter {
+    animation: iosBackdropIn 260ms var(--ios-spring) both;
+  }
+
+  .ios-sheet-enter {
+    animation: iosSheetIn 380ms var(--ios-spring) both;
+  }
+
+  .ios-menu-enter {
+    transform-origin: top left;
+    animation: iosMenuBloom 300ms var(--ios-spring) both;
+  }
+
+  .ios-menu-enter-right {
+    transform-origin: top right;
+    animation: iosMenuBloom 300ms var(--ios-spring) both;
+  }
+
+  .ios-island-enter {
+    transform-origin: top center;
+    animation: iosIslandBloom 400ms var(--ios-spring) both;
+  }
+
+  .ios-island-exit {
+    transform-origin: top center;
+    animation: iosIslandCollapse 260ms var(--ios-spring) both;
+  }
+}
+
+@keyframes iosBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes iosSheetIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.955);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes iosMenuBloom {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes iosIslandBloom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scaleX(0.54) scaleY(0.72);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes iosIslandCollapse {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scaleX(0.56) scaleY(0.74);
+  }
+}
+
+/* 自定义极简细滚动条 */
+.pt-scroll-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pt-scroll-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pt-scroll-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+.pt-scroll-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
